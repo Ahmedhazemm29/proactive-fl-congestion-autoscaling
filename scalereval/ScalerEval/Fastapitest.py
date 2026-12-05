@@ -24,6 +24,7 @@ import time
 from config.exp_config import Config
 from base_module import end_env, init_client, init_env
 from utils import io_util
+from utils.run_folder import new_run, finish_run, fail_run, read_run_info
 import asyncio
 import threading
 
@@ -46,7 +47,11 @@ evaluation_status = {
     "progress": 0,
     "config": {},
     "logs": [],
-    "results": None
+    "results": None,
+    # the current run's own folder and the content of its run_info.json
+    "run_id": None,
+    "run_dir": None,
+    "run_info": None
 }
 
 # ========== New: Status update callback functions ==========
@@ -1621,7 +1626,10 @@ async def start_evaluation(config: Dict = Body(...)):
         "progress": 0,
         "config": full_config,
         "logs": [],
-        "results": None
+        "results": None,
+        "run_id": None,
+        "run_dir": None,
+        "run_info": None
     })
     
     task = asyncio.create_task(run_evaluation_process_safe(full_config))
@@ -1638,6 +1646,7 @@ async def run_evaluation_process_safe(config: Dict):
     log_file = None
     scaler = None
     task = None
+    run_dir = None
     start_time = datetime.now().isoformat()
     
     try:
@@ -1651,7 +1660,7 @@ async def run_evaluation_process_safe(config: Dict):
         from base_module import register_scaler
         from config.exp_config import Config
         from load.load import LoadInjector
-        from eval import collect_metrics, SLA_violation, resource_consumption, succ_rate
+        from eval import collect_metrics, score_run
         
         # Create config object
         eval_config = Config()
@@ -1660,6 +1669,15 @@ async def run_evaluation_process_safe(config: Dict):
         eval_config.locust_exp_name = config["workload"]
         eval_config.locust_exp_time = config["duration"]
         eval_config.locust_load_dist = config["load_dist"]
+
+        # This run's own result folder tmp/{benchmark}/dist{n}/{exp}/{scaler}/{run_id}/
+        # with its run_info.json (status "running"). It is made once, here;
+        # every step below writes into it.
+        run_id, run_dir = new_run(eval_config)
+        evaluation_status["run_id"] = run_id
+        evaluation_status["run_dir"] = run_dir
+        evaluation_status["run_info"] = read_run_info(run_dir)
+        log_business_info("Run folder: {}".format(run_dir), "Evaluation")
         
         # Step 1: Register scaler
         evaluation_status["current_step"] = f"Registering {config['scaler']} auto-scaler"
@@ -1674,7 +1692,7 @@ async def run_evaluation_process_safe(config: Dict):
         evaluation_status["progress"] = 30
         log_business_info("Step 2: Starting workload injection", "Evaluation")
         
-        load_injector = LoadInjector(eval_config)
+        load_injector = LoadInjector(eval_config, run_dir)
         await load_injector.inject()  # 🔧 Directly use async LoadInjector
         
         log_business_success("Workload injection completed", "Evaluation")
@@ -1685,7 +1703,7 @@ async def run_evaluation_process_safe(config: Dict):
         log_business_info("Step 3: Collecting performance metrics from Prometheus", "Evaluation")
         
         loop = asyncio.get_event_loop()
-        await loop.run_in_executor(None, collect_metrics, eval_config)
+        await loop.run_in_executor(None, collect_metrics, eval_config, run_dir)
         log_business_success("Metrics collection completed", "Evaluation")
         
         # Step 4: Evaluate results
@@ -1693,9 +1711,11 @@ async def run_evaluation_process_safe(config: Dict):
         evaluation_status["progress"] = 90
         log_business_info("Step 4: Calculating performance metrics", "Evaluation")
         
-        slo_rate = await loop.run_in_executor(None, SLA_violation, eval_config)
-        sr = await loop.run_in_executor(None, succ_rate, eval_config)
-        cpu, mem = await loop.run_in_executor(None, resource_consumption, eval_config)
+        # the 4 scores of the run folder, from the unchanged formulas in eval.py
+        sla = eval_config.benchmarks[eval_config.select_benchmark]['SLA']
+        scores = await loop.run_in_executor(None, score_run, run_dir, sla)
+        slo_rate, sr = scores["sla_violation_rate"], scores["success_rate"]
+        cpu, mem = scores["cpu_score"], scores["memory_score"]
         
         log_business_success('SLO violation rate: {:.3f}'.format(slo_rate), "Evaluation")
         log_business_success('Success rate: {:.3f}'.format(sr), "Evaluation")
@@ -1727,6 +1747,10 @@ async def run_evaluation_process_safe(config: Dict):
             except Exception as task_error:
                 log_business_warning("Scaler task completion warning: {}".format(str(task_error)), "Evaluation")
         
+        # Save the 4 scores and mark the run finished in its run_info.json
+        finish_run(run_dir, scores)
+        evaluation_status["run_info"] = read_run_info(run_dir)
+
         # Complete
         evaluation_status["status"] = "completed"
         evaluation_status["current_step"] = "Evaluation completed successfully"
@@ -1742,6 +1766,9 @@ async def run_evaluation_process_safe(config: Dict):
         log_business_warning("Evaluation was cancelled", "Evaluation")
         evaluation_status["status"] = "idle"
         evaluation_status["current_step"] = "Cancelled"
+        # mark the run as failed in its run_info.json
+        if run_dir is not None:
+            fail_run(run_dir, "cancelled")
         raise
     except Exception as e:
         log_business_error("Evaluation failed: {}".format(str(e)), "Evaluation")
@@ -1750,6 +1777,11 @@ async def run_evaluation_process_safe(config: Dict):
         
         evaluation_status["status"] = "error"
         evaluation_status["current_step"] = f"Evaluation failed: {str(e)}"
+
+        # mark the run as failed in its run_info.json
+        if run_dir is not None:
+            fail_run(run_dir, str(e))
+            evaluation_status["run_info"] = read_run_info(run_dir)
         
         # Try emergency cleanup
         try:
@@ -1878,7 +1910,10 @@ async def reset_environment():
             "progress": 0,
             "config": {},
             "logs": [],
-            "results": None
+            "results": None,
+            "run_id": None,
+            "run_dir": None,
+            "run_info": None
         }
         
         final_log = {

@@ -39,17 +39,19 @@ import subprocess
 import time
 
 class LoadInjector():
-    def __init__(self, config: Config):
+    def __init__(self, config: Config, run_dir: str):
         self.exp_name = config.locust_exp_name
         self.scaler_name = config.select_scaler
         self.benchmark = config.select_benchmark
         self.frontend_url = config.benchmarks[self.benchmark]['entry']
         self.exp_time = config.locust_exp_time
         self.load_dist = config.locust_load_dist
+        # the run's own folder, made once when the run started (utils/run_folder.py)
+        self.run_dir = run_dir
         os.environ['load_dist'] = config.locust_load_dist
 
     async def inject(self):
-        resultPath = f"tmp/{self.benchmark}/dist{self.load_dist}/{self.exp_name}/{self.scaler_name}"
+        resultPath = self.run_dir
         if not os.path.isdir(resultPath):
             os.makedirs(resultPath)
 

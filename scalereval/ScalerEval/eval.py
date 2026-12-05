@@ -8,7 +8,7 @@ from utils.cloud.monitor import PrometheusClient
 from utils.cloud.executor import KubernetesClient
 from utils import io_util
 
-def collect_metrics(config: Config):
+def collect_metrics(config: Config, run_dir: str):
     kube_client: KubernetesClient
     prom_client: PrometheusClient
     prom_client, kube_client = init_client(config)
@@ -52,11 +52,8 @@ def collect_metrics(config: Config):
                 data_df[f'{svc}&mem_limit'] = float(mem_limit[:-2]) * 1024
         
     
-    load_dist = config.locust_load_dist
-    exp_name = config.locust_exp_name
-    scaler_name = config.select_scaler
-    benchmark = config.select_benchmark
-    resultPath = f"tmp/{benchmark}/dist{load_dist}/{exp_name}/{scaler_name}"
+    # the run's own folder, made once when the run started (utils/run_folder.py)
+    resultPath = run_dir
     if not os.path.isdir(resultPath):
         os.makedirs(resultPath)
 
@@ -64,22 +61,16 @@ def collect_metrics(config: Config):
     io_util.save_json(f'{resultPath}/limit.json', metric_limits)
 
 
-def SLA_violation(config: Config,):
-    load_dist = config.locust_load_dist
-    exp_name = config.locust_exp_name
-    scaler_name = config.select_scaler
-    benchmark = config.select_benchmark
-    SLA = config.benchmarks[benchmark]['SLA']
-    resultPath = f"tmp/{benchmark}/dist{load_dist}/{exp_name}/{scaler_name}"
+# The 3 scoring functions read one run folder (run_dir). Their formulas are the
+# authors' code, unchanged; only the folder now comes from the caller.
+
+def SLA_violation(run_dir: str, SLA: float):
+    resultPath = run_dir
     result_df = pd.read_csv(f'{resultPath}/record.csv')
     return sum(result_df[result_df['istio-ingressgateway&0.9'] > SLA]['istio-ingressgateway&qps']) / sum(result_df['istio-ingressgateway&qps'])
 
-def resource_consumption(config: Config):
-    load_dist = config.locust_load_dist
-    exp_name = config.locust_exp_name
-    scaler_name = config.select_scaler
-    benchmark = config.select_benchmark
-    resultPath = f"tmp/{benchmark}/dist{load_dist}/{exp_name}/{scaler_name}"
+def resource_consumption(run_dir: str):
+    resultPath = run_dir
     result_df = pd.read_csv(f'{resultPath}/record.csv')
     namespace_vCPU = [col for col in result_df.columns if col.endswith('namespace_vCPU')]
     namespace_memory = [col for col in result_df.columns if col.endswith('namespace_memory')]
@@ -87,13 +78,24 @@ def resource_consumption(config: Config):
     mem_usage = result_df[namespace_memory].values.sum()
     return cpu_usage, mem_usage
 
-def succ_rate(config: Config):
-    load_dist = config.locust_load_dist
-    exp_name = config.locust_exp_name
-    scaler_name = config.select_scaler
-    benchmark = config.select_benchmark
-    resultPath = f"tmp/{benchmark}/dist{load_dist}/{exp_name}/{scaler_name}"
+def succ_rate(run_dir: str):
+    resultPath = run_dir
     locust_stats = pd.read_csv(f'{resultPath}/_stats.csv')
     agg_row = locust_stats[locust_stats['Name']=='Aggregated']
     succ_rate = 1-(agg_row['Failure Count'].values[0]/agg_row['Request Count'].values[0])
     return succ_rate
+
+
+def score_run(run_dir: str, SLA: float) -> dict:
+    """
+    The 4 scores of one run folder, from the 3 functions above.
+    "cpu_score" and "memory_score" are the sums of the namespace_vCPU and
+    namespace_memory columns of record.csv (their units are not verified yet).
+    """
+    cpu_usage, mem_usage = resource_consumption(run_dir)
+    return {
+        'sla_violation_rate': float(SLA_violation(run_dir, SLA)),
+        'success_rate': float(succ_rate(run_dir)),
+        'cpu_score': float(cpu_usage),
+        'memory_score': float(mem_usage),
+    }

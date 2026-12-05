@@ -256,27 +256,21 @@ def cpu_mem_hot(save_dir: str,
 
 
 if __name__ == '__main__':
-    benchmarks = ['online-boutique', 'sockshop']
-    scalers = ['None', 'KHPA-20', 'KHPA-50','KHPA-80','Showar', 'PBScaler']
-    dists = ['dist1']
-    exps = ['wiki']
+    from utils.run_folder import find_run_folders, charts_folder
 
-    for benchmark in benchmarks:
-        for scaler in scalers:
-            for dist in dists:
-                for exp in exps:
-                    dir = f'./tmp/{benchmark}/{dist}/{exp}/{scaler}/'
-                    if os.path.exists(dir):
-                        save_dir = f'./analysis/res/{benchmark}/{dist}/{exp}/{scaler}/'
-                        if not os.path.isdir(save_dir):
-                            os.makedirs(save_dir)
-                        record, locust_stats = load_data(dir)
-                        e2e_latency_analysis(save_dir, record)
-                        system_throughput_analysis(save_dir, record, locust_stats)
-                        pod_throughput_metric_analysis(save_dir, record)
-                        pod_throughput_latency_analysis(save_dir, record)
-                        latency_metric_analysis(save_dir, record)
-                        cpu_mem_hot(save_dir, record)
+    # Every run has its own folder, tmp/{benchmark}/dist{n}/{exp}/{scaler}/{run_id}/
+    # (utils/run_folder.py); its charts go into the charts/ subfolder of that folder.
+    for dir in find_run_folders():
+        save_dir = charts_folder(dir)
+        if not os.path.isdir(save_dir):
+            os.makedirs(save_dir)
+        record, locust_stats = load_data(dir)
+        e2e_latency_analysis(save_dir, record)
+        system_throughput_analysis(save_dir, record, locust_stats)
+        pod_throughput_metric_analysis(save_dir, record)
+        pod_throughput_latency_analysis(save_dir, record)
+        latency_metric_analysis(save_dir, record)
+        cpu_mem_hot(save_dir, record)
                         
                         
 
