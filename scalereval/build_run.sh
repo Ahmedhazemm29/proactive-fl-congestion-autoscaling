@@ -25,11 +25,12 @@ docker build -t frontend-app .
 
 # Run frontend container
 echo "Running frontend container..."
-docker run -d -p 10000:10000 --name frontend frontend-app
+docker run -d -p 127.0.0.1:10000:10000 --name frontend frontend-app
 
 # Run ScalerEval container
 echo "Running ScalerEval container..."
-docker run -d -p 10001:10001 --name scalereval scalereval
+docker run -d -p 127.0.0.1:10001:10001 --name scalereval scalereval
+docker network connect minikube scalereval
 
 # Go back to parent directory
 cd ..

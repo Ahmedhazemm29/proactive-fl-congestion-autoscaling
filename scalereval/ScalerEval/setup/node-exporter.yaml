@@ -1,0 +1,43 @@
+apiVersion: apps/v1         # Use the "apps" group of Kubernetes object types, version 1.
+kind: DaemonSet             # This object is a DaemonSet: run one copy of a pod on every node.
+metadata:                   # Below are the DaemonSet's name and location.
+  name: node-exporter       # The DaemonSet's name is "node-exporter".
+  namespace: kube-system    # The DaemonSet lives in the "kube-system" namespace.
+spec:
+  selector:
+    matchLabels:
+      app: node-exporter    # "every pod with this label belongs to me"
+  template:
+    metadata:
+      labels:
+        app: node-exporter  # each new pod gets this label, which is how lines 7–9 find it
+    spec:
+      hostNetwork: true
+      hostPID: true
+      containers:
+        - name: node-exporter
+          image: quay.io/prometheus/node-exporter:v1.12.1   # program to download and run
+          args:              # command-line options for that program
+            - --path.procfs=/host/proc  # read CPU/memory stats from here
+            - --path.sysfs=/host/sys    # read hardware info from here
+            - --path.rootfs=/host/root  # read disk usage from here
+          volumeMounts:
+            - name: proc
+              mountPath: /host/proc
+              readOnly: true
+            - name: sys
+              mountPath: /host/sys
+              readOnly: true
+            - name: root
+              mountPath: /host/root
+              readOnly: true
+      volumes:
+        - name: proc
+          hostPath:
+            path: /proc
+        - name: sys
+          hostPath:
+            path: /sys
+        - name: root
+          hostPath:
+            path: /

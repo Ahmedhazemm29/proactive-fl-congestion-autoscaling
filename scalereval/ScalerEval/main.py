@@ -40,27 +40,30 @@ async def performance_comparison_flow():
 async def performance_eval_flow():
     config = Config()
     
-    # init microservices
-    init_env(config)
+    # 1. Benchmark Initialization
+    init_env(config)            // Creates the namespaces, deploys ONline boutique (our application) and the Istio rules, then waits until all pods (K8s) are ready 
 
-    # register autoscaler
+    # 2. Scaler Registration 
     scaler, task = register_scaler(config)
 
-    # inject workload
-    load_injector = LoadInjector(config)
+    # 3. Workload Injection
+    load_injector = LoadInjector(config)    // sends in the fake users using the tool named Locust
     await load_injector.inject()
 
-    # collect metrics
-    collect_metrics(config)
+    # 4. Metric Collection         
+    collect_metrics(config)  // Pulls everything from Prometheues and saves it as a CSV
 
     # cancel autoscaler
-    scaler.cancel()
+    scaler.cancel()         // stop the autoscaler
     if task != None:
         await task
 
     # stop microservices
-    end_env(config)
+    end_env(config)         // cleanup , wipes cache 
 
+
+    # 5. Performance Assessment
+    // It reads the saved CSVs and prints SVR, SR and CPU/memory cost
 def eval():
     config = Config()
     print(f'evaluate {config.select_scaler}')
