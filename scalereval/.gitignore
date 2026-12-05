@@ -1,0 +1,26 @@
+# Git ignore rules for the ScalerEval testbed (paths are relative to scalereval/).
+
+# Kubernetes access file (kubeconfig) with each user's own cluster key.
+# Never commit it: every user puts their own copy at this path.
+ScalerEval/config/kube.yaml
+
+# Log files written by the backend (ScalerEval/logs/*.log)
+logs/
+
+# Installed packages and Python caches (can always be recreated)
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# The authors' own runs, unpacked from ScalerEval/tmp/result.zip for the
+# Compare Runs page. The zip itself stays tracked, so this folder is a copy.
+ScalerEval/tmp/authors_extracted/
+
+# Chart images made by "Start Analysis" inside each run folder
+# (tmp/{benchmark}/dist{load_dist}/{exp}/{scaler}/{run_id}/charts/).
+# They can be made again from the run's CSV files at any time.
+ScalerEval/tmp/**/charts/
+
+# Everything else under ScalerEval/tmp/ (the run results: CSV, JSON and
+# log.txt files) stays tracked on purpose, so the results are on GitHub.
