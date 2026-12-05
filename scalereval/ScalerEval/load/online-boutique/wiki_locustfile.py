@@ -99,7 +99,10 @@ class WebsiteUser(HttpUser):
 class StagesShapeWithCustomUsers(LoadTestShape):
     wave_df = pd.read_csv('load/online-boutique/wiki.csv')
     wave_list = wave_df['count'].tolist()
-    scale_factor = 0.3
+    # Load size: users = Wikipedia trace x scale_factor. The backend passes the
+    # chosen value in the environment variable load_scale_factor; without it the
+    # authors' value 0.3 is used. Peaks: 0.3 -> 444 users, 0.5 -> 740 users.
+    scale_factor = float(os.getenv('load_scale_factor', '0.3'))
     time_limit, window_num = 20 * 60, 20
     window_size = time_limit / window_num
     stages = []

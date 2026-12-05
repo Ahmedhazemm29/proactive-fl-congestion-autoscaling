@@ -34,6 +34,7 @@
 
 import asyncio
 from config.exp_config import Config
+from utils.run_folder import load_scale_of
 import os
 import subprocess
 import time
@@ -48,6 +49,8 @@ class LoadInjector():
         self.load_dist = config.locust_load_dist
         # the run's own folder, made once when the run started (utils/run_folder.py)
         self.run_dir = run_dir
+        # load size (scale factor of the Wikipedia trace), passed to Locust below
+        self.load_scale = load_scale_of(config)
         os.environ['load_dist'] = config.locust_load_dist
 
     async def inject(self):
@@ -69,6 +72,7 @@ class LoadInjector():
 
         print('[LoadInjector] Injecting workloads...')
         print(f'[LoadInjector] Command: {" ".join(locust_cmd)}')
+        print(f'[LoadInjector] Load size: x{self.load_scale}')
         
         try:
             # 🔧 使用线程池执行，避免Windows异步subprocess问题
@@ -84,13 +88,17 @@ class LoadInjector():
     def _run_locust_sync(self, locust_cmd, result_path):
         """同步执行Locust命令的辅助方法"""
         try:
+            # Locust's environment: the backend's, plus the chosen load size,
+            # which load/online-boutique/wiki_locustfile.py reads
+            locust_env = os.environ.copy()
+            locust_env['load_scale_factor'] = str(self.load_scale)
             process = subprocess.Popen(
                 locust_cmd,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 universal_newlines=True,
                 bufsize=1,
-                env=os.environ.copy()
+                env=locust_env
             )
             
             line_count = 0

@@ -23,8 +23,12 @@ class Config:
                 'istio_yaml': './benchmarks/online-boutique/istio-manifests.yaml',
                 'namespace': 'online-boutique',
                 'SLA': 500,
-                # load sizes (scale factors) its locustfile runs; the first is the default
-                'load_sizes': [0.3]
+                # Load sizes the UI offers, scale factor: label. The first is the default.
+                # Peaks: computed from load/online-boutique/wiki.csv as its locustfile does.
+                'load_sizes': {
+                    0.3: '×0.3 (repo code, peak 444 users)',
+                    0.5: '×0.5 (paper results, peak 740 users)'
+                }
             },
             'sockshop': {
                 'entry': 'http://192.168.49.2:30348', # check the port of istio-ingress-gateway
@@ -32,7 +36,9 @@ class Config:
                 'istio_yaml': './benchmarks/sockshop/istio-manifests.yaml',
                 'namespace': 'sockshop',
                 'SLA': 500,
-                # its locustfile has a fixed scale factor of 0.2
-                'load_sizes': [0.2]
+                # its locustfile has a fixed scale factor of 0.2, so there is no choice
+                'load_sizes': {
+                    0.2: '×0.2 (repo code, peak 296 users)'
+                }
             }
         }

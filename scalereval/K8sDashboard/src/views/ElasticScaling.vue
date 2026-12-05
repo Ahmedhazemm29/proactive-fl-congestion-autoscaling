@@ -50,10 +50,10 @@
 
         <!-- Configuration Content with Reduced Width -->
         <div class="config-content">
-          <!-- First Row: Benchmark and Auto-scaler -->
+          <!-- First Row: Benchmark, Auto-scaler and Load size -->
           <el-row :gutter="24">
             <!-- Benchmark Selection -->
-            <el-col :span="12">
+            <el-col :span="8">
               <div class="config-item">
                 <h3>🏗️ Benchmark</h3>
                 <el-select 
@@ -83,7 +83,7 @@
             </el-col>
 
             <!-- Auto-scaler Selection -->
-            <el-col :span="12">
+            <el-col :span="8">
               <div class="config-item">
                 <h3>⚙️ Auto-scaler</h3>
                 <el-select 
@@ -109,6 +109,27 @@
                       </div>
                     </el-option>
                   </el-option-group>
+                </el-select>
+              </div>
+            </el-col>
+
+            <!-- Load Size Selection: users = Wikipedia trace x scale factor.
+                 The options come from the backend (config/exp_config.py). -->
+            <el-col :span="8">
+              <div class="config-item">
+                <h3>📈 Load size</h3>
+                <el-select
+                  v-model="config.load_scale"
+                  placeholder="Select Load Size"
+                  size="large"
+                  style="width: 100%"
+                >
+                  <el-option
+                    v-for="size in loadSizeOptions"
+                    :key="size.value"
+                    :label="size.label"
+                    :value="size.value"
+                  ></el-option>
                 </el-select>
               </div>
             </el-col>
@@ -455,6 +476,7 @@ export default {
       config: {
         benchmark: '',
         scaler: '',
+        load_scale: null,  // load size (scale factor), set to the benchmark's default
         workload: 'wiki',
         duration: 1200,    // 20 minutes, consistent with locustfile
         load_dist: '2'     // Medium load, consistent with locustfile
@@ -512,6 +534,12 @@ export default {
     // Basic configuration validation (benchmark + auto-scaler)
     isBasicConfigValid() {
       return this.config.benchmark && this.config.scaler;
+    },
+
+    // Load sizes the selected benchmark offers (from the backend); the first is the default
+    loadSizeOptions() {
+      const benchmark = this.benchmarks.find(b => b.name === this.config.benchmark);
+      return (benchmark && benchmark.load_sizes) || [];
     },
 
     // Full configuration validation (including load configuration)
@@ -714,7 +742,8 @@ export default {
         
         const response = await this.$http2.post('/api/scaler-eval/prepare-environment', {
           benchmark: this.config.benchmark,
-          scaler: this.config.scaler
+          scaler: this.config.scaler,
+          load_scale: this.config.load_scale
         });
         
         console.log('Environment preparation request successful:', response.data);
@@ -830,6 +859,9 @@ export default {
         }
         if (this.scalers.length > 0 && !this.config.scaler) {
           this.config.scaler = this.scalers[0].name;
+        }
+        if (this.config.load_scale === null) {
+          this.setDefaultLoadScale();
         }
       } catch (error) {
         console.error('Failed to load config options:', error);
@@ -1108,6 +1140,14 @@ export default {
     // Benchmark change handler
     onBenchmarkChange() {
       console.log('Benchmark changed to:', this.config.benchmark);
+      // each benchmark has its own load sizes: start from its default
+      this.setDefaultLoadScale();
+    },
+
+    // Load size = the selected benchmark's default (its first load size)
+    setDefaultLoadScale() {
+      const options = this.loadSizeOptions;
+      this.config.load_scale = options.length > 0 ? options[0].value : null;
     },
 
     // Tab click handler

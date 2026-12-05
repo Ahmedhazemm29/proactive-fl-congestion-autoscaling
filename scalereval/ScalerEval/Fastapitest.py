@@ -1284,7 +1284,10 @@ def get_available_benchmarks():
                 "entry": bench_config['entry'],
                 "sla": bench_config['SLA'],
                 "deploy_path": bench_config.get('deploy_path', ''),
-                "istio_yaml": bench_config.get('istio_yaml', '')
+                "istio_yaml": bench_config.get('istio_yaml', ''),
+                # load sizes the UI offers for this benchmark; the first is the default
+                "load_sizes": [{"value": float(scale), "label": label}
+                               for scale, label in bench_config.get('load_sizes', {}).items()]
             })
         
         return {"benchmarks": benchmarks}
@@ -1497,7 +1500,24 @@ async def prepare_environment(config: Dict = Body(...)):
     for field in required_fields:
         if field not in config:
             raise HTTPException(status_code=400, detail=f"Missing required field: {field}")
-    
+
+    # Load size: must be one this benchmark offers (config/exp_config.py, 'load_sizes').
+    # Without one, the benchmark's default (its first load size) is used.
+    # It is saved with the benchmark and scaler, so the run uses exactly these three.
+    benchmark_config = Config().benchmarks.get(config["benchmark"])
+    if benchmark_config is None:
+        raise HTTPException(status_code=400, detail=f"Unknown benchmark: {config['benchmark']}")
+    offered_load_sizes = [float(scale) for scale in benchmark_config['load_sizes']]
+    if config.get("load_scale") is None:
+        config["load_scale"] = offered_load_sizes[0]
+    else:
+        try:
+            config["load_scale"] = float(config["load_scale"])
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail=f"Load size is not a number: {config['load_scale']}")
+        if config["load_scale"] not in offered_load_sizes:
+            raise HTTPException(status_code=400, detail=f"Load size x{config['load_scale']} is not offered for {config['benchmark']}; choose one of {offered_load_sizes}")
+
     environment_status.update({
         "status": "preparing",
         "current_step": "Initializing environment",
@@ -1527,7 +1547,7 @@ async def run_environment_preparation_safe(config: Dict):
         
         # Use business log functions, these will be displayed in frontend
         log_business_info("Starting environment preparation with config: {}".format(config), "Environment")
-        log_business_info("Benchmark: {}, Scaler: {}".format(config['benchmark'], config['scaler']), "Environment")
+        log_business_info("Benchmark: {}, Scaler: {}, Load size: x{}".format(config['benchmark'], config['scaler'], config['load_scale']), "Environment")
         
         # Import necessary modules
         from base_module import end_env, init_env
@@ -1669,6 +1689,8 @@ async def run_evaluation_process_safe(config: Dict):
         eval_config.locust_exp_name = config["workload"]
         eval_config.locust_exp_time = config["duration"]
         eval_config.locust_load_dist = config["load_dist"]
+        # load size chosen at Start Environment (None = the benchmark's default)
+        eval_config.locust_load_scale = config.get("load_scale")
 
         # This run's own result folder tmp/{benchmark}/dist{n}/{exp}/{scaler}/{run_id}/
         # with its run_info.json (status "running"). It is made once, here;
