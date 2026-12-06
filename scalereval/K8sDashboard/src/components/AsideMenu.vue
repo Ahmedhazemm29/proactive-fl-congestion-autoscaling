@@ -63,6 +63,14 @@ export default {
                 label: 'ElasticScaling',
                 icon: 's-operation',
                 url: 'ElasticScaling/ElasticScaling'
+            },
+            {
+                // all runs with their scores, next to the authors' runs
+                path: '/CompareRuns',
+                name: 'CompareRuns',
+                label: 'Compare Runs',
+                icon: 's-data',
+                url: 'CompareRuns/CompareRuns'
             }
             ],
         };

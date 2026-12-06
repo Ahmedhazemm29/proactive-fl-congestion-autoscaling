@@ -25,7 +25,7 @@ from config.exp_config import Config
 from base_module import end_env, init_client, init_env
 from utils import io_util
 from utils.run_folder import new_run, finish_run, fail_run, read_run_info, resolve_run_dir
-from utils import analysis_jobs
+from utils import analysis_jobs, runs_index
 from fastapi.responses import FileResponse, Response
 import asyncio
 import threading
@@ -2035,6 +2035,16 @@ def download_run_results(run_dir: str):
     content, filename = analysis_jobs.zip_run(run_dir)
     return Response(content=content, media_type="application/zip",
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+# ========== Compare Runs: every run with its 4 scores ==========
+@app.get("/api/scaler-eval/runs")
+def list_all_runs():
+    """
+    Compare Runs page: every run folder with record.csv and _stats.csv, and the
+    authors' runs from tmp/result.zip (utils/runs_index.py), with their 4 scores.
+    """
+    return {"runs": runs_index.list_runs()}
 
 
 # History record storage path

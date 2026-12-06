@@ -27,6 +27,15 @@ const routes = [
         }
       },
       {
+        // all runs with their scores, next to the authors' runs
+        path: 'CompareRuns',
+        name: 'CompareRuns',
+        component: () => import('@/views/CompareRuns.vue'),
+        meta: {
+          title: 'Compare Runs'
+        }
+      },
+      {
         path: 'ServiceDetail/:namespace/:serviceName',
         name: 'ServiceDetail',
         component: () => import('@/views/ServiceDetail.vue'),
