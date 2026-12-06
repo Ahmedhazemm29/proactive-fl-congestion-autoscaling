@@ -103,6 +103,23 @@ def find_run_folders(base: str = TMP_DIR, skip: tuple = ()) -> list:
     return runs
 
 
+def resolve_run_dir(run_dir: str) -> str:
+    """
+    Check a run folder named by the UI, e.g.
+    tmp/online-boutique/dist1/wiki/None/2026-12-03_21-41-36_x0.3, and return
+    it in the same form (tmp/...). Only folders inside tmp/ that hold a
+    record.csv are accepted, so a request cannot reach other files ('..').
+    Raises ValueError otherwise.
+    """
+    tmp = os.path.realpath(TMP_DIR)
+    full = os.path.realpath(run_dir or '')
+    if full == tmp or os.path.commonpath([tmp, full]) != tmp:
+        raise ValueError(f'Not a folder inside {TMP_DIR}/: {run_dir}')
+    if not os.path.isfile(os.path.join(full, 'record.csv')):
+        raise ValueError(f'Not a run folder (no record.csv): {run_dir}')
+    return os.path.join(TMP_DIR, os.path.relpath(full, tmp))
+
+
 # ---------- run_info.json ----------
 
 def read_run_info(run_dir: str):

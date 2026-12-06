@@ -35,6 +35,17 @@
               {{ getEvaluationButtonText() }}
             </el-button>
             
+            <!-- Phase 3: Start Analysis of the finished run (its charts) -->
+            <el-button
+              type="warning"
+              size="large"
+              @click="startAnalysis"
+              :disabled="!canStartAnalysis"
+              :loading="analysisBusy"
+            >
+              <i class="el-icon-data-analysis"></i> Start Analysis
+            </el-button>
+
             <!-- Reset Environment Button -->
             <el-button 
               type="danger" 
@@ -188,7 +199,7 @@
           <!-- Third Row: Execution Status -->
           <el-row :gutter="24" style="margin-top: 20px;">
             <!-- Environment Status Card -->
-            <el-col :span="12">
+            <el-col :span="8">
               <div class="status-card environment-card">
                 <div class="status-card-header">
                   <i class="el-icon-setting"></i>
@@ -218,7 +229,7 @@
             </el-col>
 
             <!-- Evaluation Status Card -->
-            <el-col :span="12">
+            <el-col :span="8">
               <div class="status-card evaluation-card">
                 <div class="status-card-header">
                   <i class="el-icon-video-play"></i>
@@ -239,6 +250,36 @@
                   <div v-if="evaluationStatus.progress > 0" class="status-progress">
                     <el-progress 
                       :percentage="evaluationStatus.progress" 
+                      :stroke-width="4"
+                      :show-text="false"
+                    ></el-progress>
+                  </div>
+                </div>
+              </div>
+            </el-col>
+
+            <!-- Analysis Status Card: the charts of the finished run (Start Analysis) -->
+            <el-col :span="8">
+              <div class="status-card analysis-card">
+                <div class="status-card-header">
+                  <i class="el-icon-data-analysis"></i>
+                  <span>Analysis Status</span>
+                </div>
+                <div class="status-card-content">
+                  <div class="status-value">
+                    <el-tag
+                      :type="getStatusTagType(analysisStatus.status)"
+                      size="large"
+                    >
+                      {{ getStatusText(analysisStatus.status) }}
+                    </el-tag>
+                  </div>
+                  <div v-if="analysisStatus.current_step" class="status-step">
+                    {{ analysisStatus.current_step }}
+                  </div>
+                  <div v-if="analysisStatus.progress > 0" class="status-progress">
+                    <el-progress
+                      :percentage="analysisStatus.progress"
                       :stroke-width="4"
                       :show-text="false"
                     ></el-progress>
@@ -487,8 +528,30 @@
             <el-descriptions-item label="Evaluation Status">
               <el-tag type="success">Completed</el-tag>
             </el-descriptions-item>
+            <el-descriptions-item label="Analysis Status">
+              <el-tag :type="getStatusTagType(analysisStatus.status)">{{ getStatusText(analysisStatus.status) }}</el-tag>
+            </el-descriptions-item>
           </el-descriptions>
         </div>
+      </el-card>
+
+      <!-- Performance Analysis of the finished run: its progress and charts
+           (components/RunAnalysis.vue); started with Start Analysis at the top -->
+      <el-card
+        ref="analysisSection"
+        class="analysis-section"
+        v-if="evaluationStatus.status === 'completed' && evaluationStatus.run_dir"
+      >
+        <run-analysis
+          ref="runAnalysis"
+          :run-dir="evaluationStatus.run_dir"
+          :benchmark="runInfo.benchmark"
+          :scaler="runInfo.scaler"
+          :benchmark-label="getBenchmarkName(runInfo.benchmark)"
+          :scaler-label="getScalerName(runInfo.scaler)"
+          :show-start-button="false"
+          @status="onAnalysisStatus"
+        ></run-analysis>
       </el-card>
 
     </el-card>
@@ -496,8 +559,15 @@
 </template>
 
 <script>
+// Performance Analysis section: progress and charts of one run folder
+import RunAnalysis from '@/components/RunAnalysis.vue';
+
+// Analysis status before any analysis (same fields as the backend's status)
+const ANALYSIS_IDLE = { status: 'idle', progress: 0, current_step: '', error: null, charts: [] };
+
 export default {
   name: "ScalerEvalEnhanced",
+  components: { RunAnalysis },
   data() {
     return {
       // Configuration options
@@ -531,6 +601,10 @@ export default {
         run_dir: null,
         run_info: null
       },
+
+      // Analysis status of the finished run: idle, waiting, running, done, failed
+      // (sent by the Performance Analysis section, components/RunAnalysis.vue)
+      analysisStatus: { ...ANALYSIS_IDLE },
 
       // Option data
       benchmarks: [],
@@ -598,6 +672,18 @@ export default {
       return this.evaluationStatus.run_info || {};
     },
 
+    // The finished run's analysis is waiting or running
+    analysisBusy() {
+      return ['waiting', 'running'].includes(this.analysisStatus.status);
+    },
+
+    // Start Analysis: for a finished run, and not while its analysis runs
+    canStartAnalysis() {
+      return this.evaluationStatus.status === 'completed' &&
+             !!this.evaluationStatus.run_dir &&
+             !this.analysisBusy;
+    },
+
     // Full configuration validation (including load configuration)
     isFullConfigValid() {
       return this.isBasicConfigValid && 
@@ -631,6 +717,14 @@ export default {
         record.scaler.toLowerCase().includes(query) ||
         record.workload.toLowerCase().includes(query)
       );
+    }
+  },
+
+  watch: {
+    // another run (or none, after a reset): its analysis status comes from
+    // its own Performance Analysis section, until then it is idle
+    'evaluationStatus.run_dir'() {
+      this.analysisStatus = { ...ANALYSIS_IDLE };
     }
   },
 
@@ -841,6 +935,26 @@ export default {
         console.error('Failed to start evaluation:', error);
         this.$message.error('Evaluation start failed: ' + (error.response?.data?.detail || error.message));
       }
+    },
+
+    // Phase 3: Start Analysis of the finished run; the Performance Analysis
+    // section (components/RunAnalysis.vue) starts it and shows its progress
+    async startAnalysis() {
+      if (!this.$refs.runAnalysis) {
+        this.$message.warning('Analysis is available after a finished evaluation');
+        return;
+      }
+      await this.$refs.runAnalysis.start();
+      this.$nextTick(() => {
+        if (this.$refs.analysisSection) {
+          this.$refs.analysisSection.$el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    },
+
+    // New analysis status from the Performance Analysis section
+    onAnalysisStatus(status) {
+      this.analysisStatus = status;
     },
 
     async resetEnvironment() {
@@ -1364,7 +1478,11 @@ export default {
         'ready': 'success',
         'running': 'warning',
         'completed': 'success',
-        'error': 'danger'
+        'error': 'danger',
+        // analysis
+        'waiting': 'info',
+        'done': 'success',
+        'failed': 'danger'
       };
       return typeMap[status] || '';
     },
@@ -1376,7 +1494,11 @@ export default {
         'ready': 'Ready',
         'running': 'Running',
         'completed': 'Completed',
-        'error': 'Error'
+        'error': 'Error',
+        // analysis
+        'waiting': 'Waiting',
+        'done': 'Done',
+        'failed': 'Failed'
       };
       return textMap[status] || status;
     },
@@ -1616,6 +1738,22 @@ export default {
 
 .evaluation-card .status-card-header i {
   color: #67C23A;
+}
+
+/* Analysis Status card and Performance Analysis section */
+.analysis-card {
+  border-left: 4px solid #E6A23C;
+}
+
+.analysis-card .status-card-header i {
+  color: #E6A23C;
+}
+
+.analysis-section {
+  margin: 0 auto;
+  max-width: 1400px;
+  margin-bottom: 30px;
+  border-radius: 8px;
 }
 
 .status-card-content {

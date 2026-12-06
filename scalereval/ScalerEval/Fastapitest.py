@@ -24,7 +24,9 @@ import time
 from config.exp_config import Config
 from base_module import end_env, init_client, init_env
 from utils import io_util
-from utils.run_folder import new_run, finish_run, fail_run, read_run_info
+from utils.run_folder import new_run, finish_run, fail_run, read_run_info, resolve_run_dir
+from utils import analysis_jobs
+from fastapi.responses import FileResponse, Response
 import asyncio
 import threading
 
@@ -1975,6 +1977,65 @@ async def reset_environment():
             }
         
         raise HTTPException(status_code=500, detail=f"Reset failed: {str(e)}")
+
+
+# ========== Analysis: the charts of one run folder ==========
+# The UI names a run by its folder, e.g.
+#   tmp/online-boutique/dist1/wiki/KHPA-20/2026-12-05_21-03-55_x0.3
+# utils/analysis_jobs.py draws the charts of analysis.py in a background
+# thread into the folder's charts/ subfolder.
+
+def _checked_run_dir(run_dir):
+    """The run folder, or an HTTP 400 error if it is not one (utils/run_folder.py, resolve_run_dir)."""
+    try:
+        return resolve_run_dir(run_dir)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/scaler-eval/analysis/start")
+def start_run_analysis(body: Dict = Body(...)):
+    """Start the analysis (all charts) of a run folder; returns its status."""
+    return analysis_jobs.start_analysis(_checked_run_dir(body.get("run_dir")))
+
+
+@app.get("/api/scaler-eval/analysis/status")
+def get_run_analysis_status(run_dir: str):
+    """Status of a run's analysis: idle, waiting, running, done or failed, with progress and error text."""
+    return analysis_jobs.analysis_status(_checked_run_dir(run_dir))
+
+
+@app.get("/api/scaler-eval/analysis/charts")
+def list_run_charts(run_dir: str):
+    """Names of the chart images of a run folder."""
+    run_dir = _checked_run_dir(run_dir)
+    return {"run_dir": run_dir, "charts": analysis_jobs.list_charts(run_dir)}
+
+
+@app.get("/api/scaler-eval/analysis/chart")
+def get_run_chart(run_dir: str, name: str, download: bool = False):
+    """One chart image; with download=true the browser saves it as a file."""
+    run_dir = _checked_run_dir(run_dir)
+    try:
+        path = analysis_jobs.chart_path(run_dir, name)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    headers = {"Cache-Control": "no-cache"}
+    if download:
+        return FileResponse(path, media_type="image/png", filename=name, headers=headers)
+    return FileResponse(path, media_type="image/png", headers=headers)
+
+
+@app.get("/api/scaler-eval/analysis/download-all")
+def download_run_results(run_dir: str):
+    """Download All: a zip of the run's charts and its CSV and JSON files."""
+    run_dir = _checked_run_dir(run_dir)
+    content, filename = analysis_jobs.zip_run(run_dir)
+    return Response(content=content, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
 
 # History record storage path
 # HISTORY_FILE = "scaler_eval_history.json"

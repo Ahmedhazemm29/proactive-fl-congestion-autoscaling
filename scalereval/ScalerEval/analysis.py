@@ -3,6 +3,7 @@ import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import math
 
 SVCS = {
@@ -253,6 +254,63 @@ def cpu_mem_hot(save_dir: str,
     plt.close(fig)
 
 
+def pods_vs_traffic(save_dir: str,
+                    record: pd.DataFrame):
+    '''
+        Traffic and pods over time: requests per second at the entry gateway
+        (top panel) and below it one small panel per service with its number
+        of pods. All panels share one time axis, in minutes since the run
+        started (the first row of record.csv); no panel has a second y-axis.
+    '''
+    # time axis: minutes since the first row of record.csv (one row per second)
+    if 'timestamp' in record.columns:
+        times = pd.to_datetime(record['timestamp'])
+        minutes = (times - times.iloc[0]).dt.total_seconds() / 60
+    else:
+        minutes = pd.Series(np.arange(len(record)) / 60)
+
+    # services: every '{service}&count' column (number of pods), by name
+    svcs = sorted(col.replace('&count', '') for col in record.columns
+                  if col.endswith('&count') and 'istio-ingressgateway' not in col)
+
+    # one pod scale for all services, so their panels can be compared
+    max_pods = 1
+    if svcs:
+        max_pods = max(1, int(np.nanmax(record[[f'{svc}&count' for svc in svcs]].to_numpy(dtype=float))))
+
+    fig, axes = plt.subplots(nrows=1 + len(svcs), ncols=1, sharex=True, squeeze=False,
+                             figsize=(12, 3 + 0.8 * len(svcs)),
+                             gridspec_kw={'height_ratios': [4] + [1] * len(svcs), 'hspace': 0.15})
+    axes = axes[:, 0]
+
+    # top panel: requests per second at the entry gateway
+    ax = axes[0]
+    ax.plot(minutes, record['istio-ingressgateway&qps'], color='tab:blue', linewidth=1.2)
+    ax.set_title('Traffic at the entry gateway (top) and pods per service (below)')
+    ax.set_ylabel('requests/s\nat gateway', rotation=0, ha='right', va='center')
+    ax.set_ylim(bottom=0)
+    ax.grid(alpha=0.3)
+
+    # one small panel per service: number of pods (a step, pods change in whole numbers)
+    for ax, svc in zip(axes[1:], svcs):
+        pods = record[f'{svc}&count']
+        ax.step(minutes, pods, where='post', color='tab:green', linewidth=1.2)
+        ax.fill_between(minutes, pods, step='post', color='tab:green', alpha=0.2)
+        ax.set_ylabel(svc, rotation=0, ha='right', va='center', fontsize=9)
+        ax.set_ylim(0, max_pods + 1)
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True, nbins=2))
+        ax.tick_params(axis='y', labelsize=8)
+        ax.text(1.01, 0.5, f'max {int(np.nanmax(pods))}', transform=ax.transAxes,
+                va='center', fontsize=8, color='dimgray')
+        ax.grid(alpha=0.3)
+
+    axes[-1].set_xlabel('Minutes since run start')
+    axes[-1].set_xlim(0, minutes.max())
+    axes[-1].xaxis.set_major_locator(MaxNLocator(nbins=10, integer=True))
+    fig.savefig(f'{save_dir}/pods-vs-traffic.png', format='png', bbox_inches='tight')
+    plt.close(fig)
+
+
 
 
 if __name__ == '__main__':
@@ -271,6 +329,7 @@ if __name__ == '__main__':
         pod_throughput_latency_analysis(save_dir, record)
         latency_metric_analysis(save_dir, record)
         cpu_mem_hot(save_dir, record)
+        pods_vs_traffic(save_dir, record)
                         
                         
 
