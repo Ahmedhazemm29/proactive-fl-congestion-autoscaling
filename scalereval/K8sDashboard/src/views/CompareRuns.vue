@@ -568,6 +568,8 @@ export default {
 .cell-note {
   font-size: 12px;
   color: #909399;
+  /* wrap between words (the table's cells break anywhere, even inside a word) */
+  word-break: break-word;
 }
 
 .cell-error {
