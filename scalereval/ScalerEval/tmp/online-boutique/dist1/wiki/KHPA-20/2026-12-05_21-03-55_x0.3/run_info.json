@@ -1,0 +1,21 @@
+{
+  "run_id": "2026-12-05_21-03-55_x0.3",
+  "benchmark": "online-boutique",
+  "scaler": "KHPA-20",
+  "load_scale_factor": 0.3,
+  "load_dist": "1",
+  "exp": "wiki",
+  "duration_s": 1200,
+  "start_time": "2026-12-05T21:03:55+00:00",
+  "end_time": "2026-12-05T21:23:30+00:00",
+  "status": "finished",
+  "git_commit": null,
+  "scores": {
+    "sla_violation_rate": 0.006632547462843433,
+    "success_rate": 0.9999882752960487,
+    "cpu_score": 674.8429068866751,
+    "memory_score": 21323.039182383218
+  },
+  "note": "migrated from backup; log.txt also holds an earlier Locust session (2026-12-05 14:53-15:13 UTC)",
+  "migrated_from": "backup: ScalerEval/tmp/online-boutique-scale0.3/dist1/wiki/KHPA-20"
+}

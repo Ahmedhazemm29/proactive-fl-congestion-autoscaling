@@ -1,0 +1,67 @@
+[2026-12-05 22:40:04,494] e17affebe40d/INFO/locust.main: Starting Locust 2.33.2
+[2026-12-05 22:40:04,494] e17affebe40d/WARNING/locust.main: Python 3.9 support is deprecated and will be removed soon
+[2026-12-05 22:40:04,495] e17affebe40d/INFO/locust.runners: Shape test starting.
+[2026-12-05 22:40:04,495] e17affebe40d/INFO/locust.runners: Shape worker starting
+[2026-12-05 22:40:04,495] e17affebe40d/INFO/locust.runners: Shape test updating to 337 users at 50.00 spawn rate
+[2026-12-05 22:40:04,495] e17affebe40d/INFO/locust.runners: Ramping to 337 users at a rate of 50.00 per second
+[2026-12-05 22:40:10,506] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 337} (337 total users)
+[2026-12-05 22:41:05,615] e17affebe40d/INFO/locust.runners: Shape test updating to 350 users at 50.00 spawn rate
+[2026-12-05 22:41:05,615] e17affebe40d/INFO/locust.runners: Ramping to 350 users at a rate of 50.00 per second
+[2026-12-05 22:41:05,617] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 350} (350 total users)
+[2026-12-05 22:42:05,830] e17affebe40d/INFO/locust.runners: Shape test updating to 331 users at 50.00 spawn rate
+[2026-12-05 22:42:05,830] e17affebe40d/INFO/locust.runners: Ramping to 331 users at a rate of 50.00 per second
+[2026-12-05 22:42:05,832] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 331} (331 total users)
+[2026-12-05 22:43:05,052] e17affebe40d/INFO/locust.runners: Shape test updating to 274 users at 50.00 spawn rate
+[2026-12-05 22:43:05,052] e17affebe40d/INFO/locust.runners: Ramping to 274 users at a rate of 50.00 per second
+[2026-12-05 22:43:06,058] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 274} (274 total users)
+[2026-12-05 22:44:05,281] e17affebe40d/INFO/locust.runners: Shape test updating to 218 users at 50.00 spawn rate
+[2026-12-05 22:44:05,282] e17affebe40d/INFO/locust.runners: Ramping to 218 users at a rate of 50.00 per second
+[2026-12-05 22:44:06,285] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 218} (218 total users)
+[2026-12-05 22:45:05,500] e17affebe40d/INFO/locust.runners: Shape test updating to 191 users at 50.00 spawn rate
+[2026-12-05 22:45:05,500] e17affebe40d/INFO/locust.runners: Ramping to 191 users at a rate of 50.00 per second
+[2026-12-05 22:45:05,501] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 191} (191 total users)
+[2026-12-05 22:46:05,723] e17affebe40d/INFO/locust.runners: Shape test updating to 183 users at 50.00 spawn rate
+[2026-12-05 22:46:05,723] e17affebe40d/INFO/locust.runners: Ramping to 183 users at a rate of 50.00 per second
+[2026-12-05 22:46:05,724] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 183} (183 total users)
+[2026-12-05 22:47:05,944] e17affebe40d/INFO/locust.runners: Shape test updating to 189 users at 50.00 spawn rate
+[2026-12-05 22:47:05,944] e17affebe40d/INFO/locust.runners: Ramping to 189 users at a rate of 50.00 per second
+[2026-12-05 22:47:05,945] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 189} (189 total users)
+[2026-12-05 22:48:05,160] e17affebe40d/INFO/locust.runners: Shape test updating to 220 users at 50.00 spawn rate
+[2026-12-05 22:48:05,161] e17affebe40d/INFO/locust.runners: Ramping to 220 users at a rate of 50.00 per second
+[2026-12-05 22:48:05,163] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 220} (220 total users)
+[2026-12-05 22:49:05,375] e17affebe40d/INFO/locust.runners: Shape test updating to 237 users at 50.00 spawn rate
+[2026-12-05 22:49:05,375] e17affebe40d/INFO/locust.runners: Ramping to 237 users at a rate of 50.00 per second
+[2026-12-05 22:49:05,376] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 237} (237 total users)
+[2026-12-05 22:50:05,597] e17affebe40d/INFO/locust.runners: Shape test updating to 313 users at 50.00 spawn rate
+[2026-12-05 22:50:05,597] e17affebe40d/INFO/locust.runners: Ramping to 313 users at a rate of 50.00 per second
+[2026-12-05 22:50:06,603] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 313} (313 total users)
+[2026-12-05 22:51:05,858] e17affebe40d/INFO/locust.runners: Shape test updating to 388 users at 50.00 spawn rate
+[2026-12-05 22:51:05,858] e17affebe40d/INFO/locust.runners: Ramping to 388 users at a rate of 50.00 per second
+[2026-12-05 22:51:06,867] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 388} (388 total users)
+[2026-12-05 22:52:05,130] e17affebe40d/INFO/locust.runners: Shape test updating to 435 users at 50.00 spawn rate
+[2026-12-05 22:52:05,130] e17affebe40d/INFO/locust.runners: Ramping to 435 users at a rate of 50.00 per second
+[2026-12-05 22:52:05,134] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 435} (435 total users)
+[2026-12-05 22:53:05,429] e17affebe40d/INFO/locust.runners: Shape test updating to 444 users at 50.00 spawn rate
+[2026-12-05 22:53:05,429] e17affebe40d/INFO/locust.runners: Ramping to 444 users at a rate of 50.00 per second
+[2026-12-05 22:53:05,431] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 444} (444 total users)
+[2026-12-05 22:54:05,756] e17affebe40d/INFO/locust.runners: Shape test updating to 434 users at 50.00 spawn rate
+[2026-12-05 22:54:05,756] e17affebe40d/INFO/locust.runners: Ramping to 434 users at a rate of 50.00 per second
+[2026-12-05 22:54:05,759] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 434} (434 total users)
+[2026-12-05 22:55:05,057] e17affebe40d/INFO/locust.runners: Shape test updating to 418 users at 50.00 spawn rate
+[2026-12-05 22:55:05,058] e17affebe40d/INFO/locust.runners: Ramping to 418 users at a rate of 50.00 per second
+[2026-12-05 22:55:05,059] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 418} (418 total users)
+[2026-12-05 22:56:05,353] e17affebe40d/INFO/locust.runners: Shape test updating to 437 users at 50.00 spawn rate
+[2026-12-05 22:56:05,353] e17affebe40d/INFO/locust.runners: Ramping to 437 users at a rate of 50.00 per second
+[2026-12-05 22:56:05,355] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 437} (437 total users)
+[2026-12-05 22:57:05,680] e17affebe40d/INFO/locust.runners: Shape test updating to 404 users at 50.00 spawn rate
+[2026-12-05 22:57:05,680] e17affebe40d/INFO/locust.runners: Ramping to 404 users at a rate of 50.00 per second
+[2026-12-05 22:57:05,682] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 404} (404 total users)
+[2026-12-05 22:58:05,000] e17affebe40d/INFO/locust.runners: Shape test updating to 342 users at 50.00 spawn rate
+[2026-12-05 22:58:05,001] e17affebe40d/INFO/locust.runners: Ramping to 342 users at a rate of 50.00 per second
+[2026-12-05 22:58:06,010] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 342} (342 total users)
+[2026-12-05 22:59:05,294] e17affebe40d/INFO/locust.runners: Shape test updating to 294 users at 50.00 spawn rate
+[2026-12-05 22:59:05,294] e17affebe40d/INFO/locust.runners: Ramping to 294 users at a rate of 50.00 per second
+[2026-12-05 22:59:05,298] e17affebe40d/INFO/locust.runners: All users spawned: {"WebsiteUser": 294} (294 total users)
+[2026-12-05 23:00:05,588] e17affebe40d/INFO/locust.runners: Shape test stopping
+[2026-12-05 23:00:05,633] e17affebe40d/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-05 23:00:05,633] e17affebe40d/INFO/locust.main: Shutting down (exit code 1)
