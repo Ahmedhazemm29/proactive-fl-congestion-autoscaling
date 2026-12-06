@@ -61,6 +61,7 @@
                   placeholder="Select Benchmark"
                   size="large"
                   style="width: 100%"
+                  :disabled="configLocked"
                   @change="onBenchmarkChange"
                 >
                   <el-option
@@ -91,6 +92,7 @@
                   placeholder="Select Auto-scaler"
                   size="large"
                   style="width: 100%"
+                  :disabled="configLocked"
                 >
                   <el-option-group
                     v-for="group in scalerGroups"
@@ -123,6 +125,7 @@
                   placeholder="Select Load Size"
                   size="large"
                   style="width: 100%"
+                  :disabled="configLocked"
                 >
                   <el-option
                     v-for="size in loadSizeOptions"
@@ -134,6 +137,21 @@
               </div>
             </el-col>
           </el-row>
+
+          <!-- Locked choice: from Start Environment until Reset Environment the backend
+               keeps the benchmark, auto-scaler and load size it was started with
+               (environment_status.config), and every run uses exactly these three.
+               The 3 dropdowns above are locked and show these saved values, also
+               after a page reload. -->
+          <div v-if="configLocked" class="locked-config-banner">
+            <el-alert
+              :title="lockedConfigTitle"
+              :type="environmentStatus.status === 'ready' ? 'success' : 'info'"
+              description="Benchmark, auto-scaler and load size are locked until you press Reset Environment."
+              show-icon
+              :closable="false"
+            ></el-alert>
+          </div>
 
           <!-- Second Row: Load Configuration - All in One -->
           <el-row style="margin-top: 20px;">
@@ -390,6 +408,13 @@
           </div>
         </div>
 
+        <!-- The run these results belong to, from its run_info.json (sent by the
+             backend), never from the dropdowns above -->
+        <div class="run-summary">
+          Run <b>{{ runInfo.run_id }}</b>: {{ runInfo.benchmark }}, {{ runInfo.scaler }},
+          load {{ formatLoadScale(runInfo.load_scale_factor) }}
+        </div>
+
         <el-row :gutter="20">
           <el-col :span="6">
             <div class="metric-card slo-card">
@@ -444,15 +469,18 @@
           </el-col>
         </el-row>
 
-        <!-- Test Configuration Review -->
+        <!-- Test Configuration Review: every value comes from the run's own
+             run_info.json (sent by the backend), never from the dropdowns above -->
         <div class="test-summary">
           <h3>Test Configuration Review</h3>
           <el-descriptions :column="4" border>
-            <el-descriptions-item label="Benchmark">{{ getBenchmarkName(config.benchmark) }}</el-descriptions-item>
-            <el-descriptions-item label="Auto-scaler">{{ getScalerName(config.scaler) }}</el-descriptions-item>
-            <el-descriptions-item label="Workload">{{ getWorkloadName(config.workload) }}</el-descriptions-item>
-            <el-descriptions-item label="Test Duration">{{ config.duration / 60 }} minutes</el-descriptions-item>
-            <el-descriptions-item label="Load Intensity">{{ getLoadDistName(config.load_dist) }}</el-descriptions-item>
+            <el-descriptions-item label="Benchmark">{{ runInfo.benchmark }}</el-descriptions-item>
+            <el-descriptions-item label="Auto-scaler">{{ runInfo.scaler }}</el-descriptions-item>
+            <el-descriptions-item label="Load size">{{ formatLoadScale(runInfo.load_scale_factor) }}</el-descriptions-item>
+            <el-descriptions-item label="Workload">{{ getWorkloadName(runInfo.exp) }}</el-descriptions-item>
+            <el-descriptions-item label="Test Duration">{{ runInfo.duration_s / 60 }} minutes</el-descriptions-item>
+            <el-descriptions-item label="Load Intensity">{{ getLoadDistName(runInfo.load_dist) }} (dist{{ runInfo.load_dist }})</el-descriptions-item>
+            <el-descriptions-item label="Run ID"><span class="no-wrap">{{ runInfo.run_id }}</span></el-descriptions-item>
             <el-descriptions-item label="Environment Status">
               <el-tag type="success">Ready</el-tag>
             </el-descriptions-item>
@@ -487,6 +515,7 @@ export default {
         status: 'idle', // idle, preparing, ready, error
         current_step: '',
         progress: 0,
+        config: {},  // benchmark, scaler, load_scale saved by the backend at Start Environment
         logs: []
       },
 
@@ -496,7 +525,11 @@ export default {
         current_step: '',
         progress: 0,
         logs: [],
-        results: null
+        results: null,
+        // the current run, from the backend: its id, folder and run_info.json
+        run_id: null,
+        run_dir: null,
+        run_info: null
       },
 
       // Option data
@@ -540,6 +573,29 @@ export default {
     loadSizeOptions() {
       const benchmark = this.benchmarks.find(b => b.name === this.config.benchmark);
       return (benchmark && benchmark.load_sizes) || [];
+    },
+
+    // Benchmark, auto-scaler and load size are fixed from Start Environment until the
+    // environment is ended (Reset Environment): locked while it is preparing or ready.
+    configLocked() {
+      return ['preparing', 'ready'].includes(this.environmentStatus.status);
+    },
+
+    // Banner text, from the choice the backend saved at Start Environment, e.g.
+    // "Environment ready for: online-boutique, KHPA-20, load ×0.5"
+    lockedConfigTitle() {
+      const saved = this.environmentStatus.config || {};
+      const choice = `${saved.benchmark}, ${saved.scaler}, load ${this.formatLoadScale(saved.load_scale)}`;
+      if (this.environmentStatus.status === 'ready') {
+        return `Environment ready for: ${choice}`;
+      }
+      return `Preparing environment for: ${choice}`;
+    },
+
+    // The current run's run_info.json (benchmark, scaler, load size, ...);
+    // empty until the backend has made the run's folder
+    runInfo() {
+      return this.evaluationStatus.run_info || {};
     },
 
     // Full configuration validation (including load configuration)
@@ -749,6 +805,8 @@ export default {
         console.log('Environment preparation request successful:', response.data);
         this.$message.success('Environment preparation started, please check environment logs for progress');
         this.activeLogTab = 'environment';
+        // read the backend's status now, so the 3 dropdowns lock at once
+        await this.checkCurrentStatus();
       } catch (error) {
         console.error('Failed to prepare environment:', error);
         this.$message.error('Environment preparation failed: ' + (error.response?.data?.detail || error.message));
@@ -811,7 +869,10 @@ export default {
           progress: 0,
           config: {},
           logs: [],
-          results: null
+          results: null,
+          run_id: null,
+          run_dir: null,
+          run_info: null
         };
 
         this.envLogPosition = 0;
@@ -1103,8 +1164,15 @@ export default {
           current_step: evalResponse.data.current_step,
           progress: evalResponse.data.progress,
           config: evalResponse.data.config || this.evaluationStatus.config,
-          results: evalResponse.data.results
+          results: evalResponse.data.results,
+          // the current run: its id, folder and run_info.json
+          run_id: evalResponse.data.run_id,
+          run_dir: evalResponse.data.run_dir,
+          run_info: evalResponse.data.run_info
         };
+
+        // while locked, the dropdowns show the backend's saved choice
+        this.syncLockedConfig();
 
         console.log('Status update completed:', {
           envStatus: this.environmentStatus.status,
@@ -1148,6 +1216,28 @@ export default {
     setDefaultLoadScale() {
       const options = this.loadSizeOptions;
       this.config.load_scale = options.length > 0 ? options[0].value : null;
+    },
+
+    // While the choice is locked, the 3 dropdowns show what the backend saved at
+    // Start Environment (also after a page reload), not what was picked before.
+    syncLockedConfig() {
+      const saved = this.environmentStatus.config || {};
+      if (!this.configLocked || !saved.benchmark) {
+        return;
+      }
+      this.config.benchmark = saved.benchmark;
+      this.config.scaler = saved.scaler;
+      if (saved.load_scale !== undefined && saved.load_scale !== null) {
+        this.config.load_scale = saved.load_scale;
+      }
+    },
+
+    // Load size as shown in the UI: 0.5 -> "×0.5" (scale factor of the Wikipedia trace)
+    formatLoadScale(scale) {
+      if (scale === undefined || scale === null || scale === '') {
+        return '—';
+      }
+      return `×${Number(scale)}`;
     },
 
     // Tab click handler
@@ -1233,7 +1323,10 @@ export default {
         current_step: '',
         progress: 0,
         logs: [],
-        results: null
+        results: null,
+        run_id: null,
+        run_dir: null,
+        run_info: null
       };
     },
 
@@ -1242,7 +1335,8 @@ export default {
       if (!this.evaluationStatus.results) return;
       
       const results = {
-        config: this.config,
+        // the run's own record (run_info.json), not the dropdowns
+        run_info: this.evaluationStatus.run_info,
         environmentStatus: this.environmentStatus,
         evaluationStatus: this.evaluationStatus
       };
@@ -1548,6 +1642,23 @@ export default {
 .status-progress {
   width: 100%;
   margin-top: 8px;
+}
+
+/* Banner "Environment ready for: ..." under the locked dropdowns */
+.locked-config-banner {
+  margin-top: 20px;
+}
+
+/* Run line at the top of the results card */
+.run-summary {
+  margin-bottom: 20px;
+  font-size: 15px;
+  color: #2c3e50;
+}
+
+/* keep a run ID on one line */
+.no-wrap {
+  white-space: nowrap;
 }
 
 /* Status display styles */
