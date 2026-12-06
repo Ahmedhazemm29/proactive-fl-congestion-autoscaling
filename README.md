@@ -226,6 +226,7 @@ Before the reproduction, the thesis built a testbed for vertical CPU scaling of 
 ├── esp32/                     # phase 2: ESP32 FL client and sensor client (PlatformIO)
 ├── pi/                        # phase 2: the Pi fog node: FL aggregator, compose file and deploy.sh
 ├── fl_dashboard/              # phase 2: live FL dashboard on the laptop, read-only from the Pi's MQTT broker
+├── scalereval/                # the ScalerEval testbed (WHU-AISE, MIT): Kubernetes autoscaler benchmark with a web UI
 ├── controller/                # earlier part: the reactive and proactive CPU controllers
 ├── workload/                  # earlier part: the training workload of the two workers; also mqtt_worker.py, the Pi's worker
 ├── load/                      # earlier part: named load profiles for those workers
@@ -389,6 +390,21 @@ Measured with 10 training steps per message: 1.5% CPU at 1 message/s, 26 to 34% 
 | Dashboards | Grafana 11.1.0 | The live dashboard `autoscaler-live` |
 | Edge client | ESP32, PlatformIO, PubSubClient 2.8, ArduinoJson 7 | FL client (linear model trained with SGD on the board) and sensor client, broker found with mDNS |
 | Fog node | Raspberry Pi 5, Mosquitto, cAdvisor v0.60.6 | FL aggregator (FedAvg, paho-mqtt) and MQTT worker (paho-mqtt, prometheus-client), 1.0 CPU each |
+
+---
+
+## ScalerEval Testbed
+
+[ScalerEval](https://github.com/WHU-AISE/ScalerEval) (WHU-AISE) is an end-to-end benchmark for microservice autoscalers on Kubernetes. It deploys a benchmark app (Online Boutique or Sock Shop) with Istio, runs one autoscaler (None, KHPA-20/50/80, Showar or PBScaler), replays a Wikipedia traffic trace with Locust for 20 minutes, reads the metrics from Prometheus and scores the run: SLA violation rate, success rate, CPU and memory. A web UI drives it: a Vue frontend on port 10000 and a FastAPI backend on port 10001. Here it runs against a minikube cluster on the laptop.
+
+- **Code:** [scalereval/](scalereval/), imported unchanged from upstream commit [`2cb96ec`](https://github.com/WHU-AISE/ScalerEval/tree/2cb96ec5d8b7e4a9928d3fb6c1257518d619b60d) (MIT license, [scalereval/LICENSE](scalereval/LICENSE)), except the authors' `config/kube.yaml`. Our changes are separate commits on top of the import.
+- **Your cluster key:** each user puts their own kubeconfig at `scalereval/ScalerEval/config/kube.yaml`. The file is git-ignored: never commit it. The backend image copies it in at build time, so put it there before you build. The cluster addresses (Prometheus, Istio ingress) are in [exp_config.py](scalereval/ScalerEval/config/exp_config.py).
+- **Start:** with minikube running, this builds both images and starts both containers, bound to 127.0.0.1 only. Then open http://127.0.0.1:10000.
+
+  ```bash
+  cd scalereval
+  bash build_run.sh
+  ```
 
 ---
 

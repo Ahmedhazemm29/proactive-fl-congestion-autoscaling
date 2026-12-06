@@ -1,0 +1,21 @@
+{
+  "run_id": "2026-12-03_21-41-36_x0.3",
+  "benchmark": "online-boutique",
+  "scaler": "None",
+  "load_scale_factor": 0.3,
+  "load_dist": "1",
+  "exp": "wiki",
+  "duration_s": 1200,
+  "start_time": "2026-12-03T21:41:36+00:00",
+  "end_time": "2026-12-03T22:01:36+00:00",
+  "status": "finished",
+  "git_commit": null,
+  "scores": {
+    "sla_violation_rate": 0.9088010973477935,
+    "success_rate": 1.0,
+    "cpu_score": 707.9164415881386,
+    "memory_score": 8558.914327035398
+  },
+  "note": "migrated from backup",
+  "migrated_from": "backup: ScalerEval/tmp/online-boutique-scale0.3/dist1/wiki/None"
+}

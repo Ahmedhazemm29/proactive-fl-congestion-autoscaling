@@ -1,0 +1,8 @@
+.venv
+
+# Results live on the laptop and are mounted at /app/tmp by build_run.sh,
+# so they are not copied into the image
+tmp
+
+# Log files of local runs
+logs
